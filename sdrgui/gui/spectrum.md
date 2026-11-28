@@ -70,7 +70,7 @@ When activated in the spectrum measurements dialog (B.6.5) the measured values a
 
 <h4>Channel overlays</h4>
 
-The channels of the device set are shown as a colored band of their bandwidth with a center line in the spectrum and in the waterfall, whether or not the mouse is over the view. In the 3D spectrogram the band lies on the floor of the surface and the center line is drawn on the floor and at the top of the surface, along the whole time axis.
+The center line of each channel is always drawn in the color of the channel in the waterfall and in the 3D spectrogram (in the 3D spectrogram it is drawn on the floor and at the top of the surface, along the whole time axis). The colored band of the channel bandwidth is drawn in the spectrum, the waterfall and the 3D spectrogram (on the floor of the surface) only while the view has the keyboard focus, so that the spectrum can be seen without the bands by clicking elsewhere.
 
 <h4>A: Channel moving</h4>
 

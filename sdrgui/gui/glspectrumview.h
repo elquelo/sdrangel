@@ -626,6 +626,8 @@ private:
 
     void enterEvent(EnterEventType* event);
     void leaveEvent(QEvent* event);
+    void focusInEvent(QFocusEvent* event);
+    void focusOutEvent(QFocusEvent* event);
 
     static QString displayFull(int64_t value);
     static QString displayScaled(int64_t value, char type, int precision, bool showMult);

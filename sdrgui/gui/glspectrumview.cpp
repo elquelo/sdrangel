@@ -1738,7 +1738,9 @@ void GLSpectrumView::paintGL()
                     xl, 1, 0
                 };
                 QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
-                m_glShaderSimple.drawSurface(spectrogramGridMatrix, color, passband, 4, 3);
+                if (hasFocus()) {
+                    m_glShaderSimple.drawSurface(spectrogramGridMatrix, color, passband, 4, 3);
+                }
 
                 if ((xc >= 0.0f) && (xc <= 1.0f))
                 {
@@ -1748,7 +1750,7 @@ void GLSpectrumView::paintGL()
                         xc, 0, 1,
                         xc, 1, 1
                     };
-                    QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
+                    QVector4D colorLine(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 1.0f);
                     m_glShaderSimple.drawSegments(spectrogramGridMatrix, colorLine, centerLines, 4, 3);
                 }
             }
@@ -1816,9 +1818,11 @@ void GLSpectrumView::paintGL()
                     };
 
                     QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
-                    m_glShaderSimple.drawSurface(dv->m_glMatrixWaterfall, color, q3, 4);
+                    if (hasFocus()) {
+                        m_glShaderSimple.drawSurface(dv->m_glMatrixWaterfall, color, q3, 4);
+                    }
 
-                    QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
+                    QVector4D colorLine(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 1.0f);
                     m_glShaderSimple.drawSegments(dv->m_glMatrixDsbWaterfall, colorLine, &q3[8], 2);
 
                 }
@@ -1907,7 +1911,9 @@ void GLSpectrumView::paintGL()
                     };
 
                     QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
-                    m_glShaderSimple.drawSurface(dv->m_glMatrixHistogram, color, q3, 4);
+                    if (hasFocus()) {
+                        m_glShaderSimple.drawSurface(dv->m_glMatrixHistogram, color, q3, 4);
+                    }
 
                     QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
 
@@ -5667,6 +5673,18 @@ bool GLSpectrumView::pointInHistogram(const QPointF &point) const
     p.ry() = (point.y()/height() - m_histogramRect.top()) / m_histogramRect.height();
 
     return (p.x() >= 0) && (p.x() <= 1) && (p.y() >= 0) && (p.y() <= 1);
+}
+
+void GLSpectrumView::focusInEvent(QFocusEvent* event)
+{
+    QOpenGLWidget::focusInEvent(event);
+    update(); // the channel bands are shown only while the view has the focus
+}
+
+void GLSpectrumView::focusOutEvent(QFocusEvent* event)
+{
+    QOpenGLWidget::focusOutEvent(event);
+    update();
 }
 
 void GLSpectrumView::enterEvent(EnterEventType* event)
