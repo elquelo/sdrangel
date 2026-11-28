@@ -316,6 +316,7 @@ private:
         QMatrix4x4 m_glMatrixDsbWaterfall;
         QMatrix4x4 m_glMatrixFreqScale;
         QMatrix4x4 m_glMatrixDsbFreqScale;
+        QMatrix4x4 m_glMatrixBelowWaterfall; //!< Channel mark under the waterfall (spectrum above the waterfall)
         QMatrix4x4 m_glMatrixHistogram;
         QMatrix4x4 m_glMatrixDsbHistogram;
         QRectF m_rect;
