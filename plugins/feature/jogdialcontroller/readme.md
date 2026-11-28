@@ -22,7 +22,7 @@ Use this toggle to activate or deactivate the plugin. Note that for the control 
 
 This square next to the start/stop button shows the type of control: "D" for device control, "C" for channel control or "S" for spectrum control. It turns green if the plugin has focus and stays gray otherwise. To set the focus on the plugin just click anywhere on it. The controls are effective only if the plugin has focus.
 
-The refresh button (3) and the channel selection combo box (4) do not take the focus when clicked: using them does not interrupt the control. Clicking on any other part of SDRangel (spectrum, other windows) moves the focus away. To get it back without the mouse press Shift+J (map it to a button of your choice, for example K9): it works whichever window of SDRangel has the focus, as long as the plugin is started.
+The refresh button (3) and the channel selection combo box (4) do not take the focus when clicked: using them does not interrupt the control. Clicking on any other part of SDRangel (other windows) moves the focus away. In channel and spectrum control a click in a spectrum view (spectrum, waterfall or 3D spectrogram) does not: the click acts on the view and the plugin keeps the focus. In device control a click in a spectrum view moves the focus away. To get it back without the mouse press Shift+J (map it to a button of your choice, for example K9): it works whichever window of SDRangel has the focus, as long as the plugin is started.
 
 <h3>3: Refresh channels list</h3>
 

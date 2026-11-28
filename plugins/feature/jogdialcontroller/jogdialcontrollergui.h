@@ -62,6 +62,7 @@ public:
 protected:
     void focusInEvent(QFocusEvent* e);
     void focusOutEvent(QFocusEvent *e);
+    bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
 	Ui::JogdialControllerGUI* ui;
@@ -78,6 +79,7 @@ private:
 	ChannelAPI *m_selectedChannel;
 	CommandKeyReceiver m_commandKeyReceiver;
 	QPointer<QShortcut> m_focusShortcut; //!< Takes the keyboard focus from any window of the application while the plugin is started
+	bool m_keepFocusOnSpectrum{false}; //!< The plugin takes the focus back when a spectrum view is clicked (channel and spectrum control)
 
 	JogdialRangeSlider *m_ringRange{nullptr};   //!< Speed of the first and last ring positions
 	QLabel *m_ringRangeValue{nullptr};

@@ -29,12 +29,15 @@
 #include <QVBoxLayout>
 #include <QMouseEvent>
 #include <QShortcut>
+#include <QTimer>
+#include <QApplication>
 
 #include "device/deviceuiset.h"
 #include "feature/featureuiset.h"
 #include "gui/basicfeaturesettingsdialog.h"
 #include "gui/dialogpositioner.h"
 #include "gui/glspectrum.h"
+#include "gui/glspectrumview.h"
 #include "maincore.h"
 #include "mainwindow.h"
 
@@ -129,6 +132,10 @@ bool JogdialControllerGUI::handleMessage(const Message& message)
 
         // The motion parameters shown follow the control mode
         m_motionMode->setCurrentIndex(static_cast<int>(report.getControlMode()));
+
+        // Channel and spectrum control act on what is shown in the spectrum views,
+        // so clicking in them must not interrupt the control
+        m_keepFocusOnSpectrum = report.getControlMode() != JogdialController::ControlMode::Device;
 
         return true;
     }
@@ -725,6 +732,7 @@ void JogdialControllerGUI::on_startStop_toggled(bool checked)
         // that contain this one (for example arrow keys scrolling the window)
         m_commandKeyReceiver.setPass(false);
         m_focusShortcut->setEnabled(true);
+        qApp->installEventFilter(this);
         connect(&m_commandKeyReceiver, SIGNAL(capturedKey(Qt::Key, Qt::KeyboardModifiers, bool)),
             m_jogdialController, SLOT(commandKeyPressed(Qt::Key, Qt::KeyboardModifiers, bool)));
     }
@@ -734,6 +742,7 @@ void JogdialControllerGUI::on_startStop_toggled(bool checked)
             m_jogdialController, SLOT(commandKeyPressed(Qt::Key, Qt::KeyboardModifiers, bool)));
         m_commandKeyReceiver.setPass(true);
         m_focusShortcut->setEnabled(false);
+        qApp->removeEventFilter(this);
         setFocusPolicy(Qt::NoFocus);
         clearFocus();
     }
@@ -788,6 +797,22 @@ void JogdialControllerGUI::focusOutEvent(QFocusEvent*)
 {
     qDebug("JogdialControllerGUI::focusOutEvent");
     ui->controlLabel->setStyleSheet(m_controlLabelIdle); // gray
+}
+
+bool JogdialControllerGUI::eventFilter(QObject *object, QEvent *event)
+{
+    // A click in a spectrum view (spectrum, waterfall, 3D) gives it the keyboard focus. When the plugin
+    // controls a channel or the spectrum it takes the focus back once the click has been handled so that
+    // the click still acts on the view (select or move a channel, set a marker) and the control goes on.
+    // The filter sees the press before the focus changes so hasFocus() still tells who had it
+    if ((event->type() == QEvent::MouseButtonPress) && m_keepFocusOnSpectrum && hasFocus())
+    {
+        if (qobject_cast<GLSpectrumView*>(object)) {
+            QTimer::singleShot(0, this, &JogdialControllerGUI::takeKeyboardFocus);
+        }
+    }
+
+    return FeatureGUI::eventFilter(object, event);
 }
 
 void JogdialControllerGUI::takeKeyboardFocus()
