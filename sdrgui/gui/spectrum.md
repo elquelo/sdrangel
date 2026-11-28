@@ -68,6 +68,10 @@ When activated in the spectrum measurements dialog (B.6.5) the measured values a
 
 ![Spectrum Mousewheel](../../doc/img/MainWindow_spectrum_mousewheel.png)
 
+<h4>Channel overlays</h4>
+
+The channels of the device set are shown as a colored band of their bandwidth with a center line in the spectrum and in the waterfall, whether or not the mouse is over the view. In the 3D spectrogram the band lies on the floor of the surface and the center line is drawn on the floor and at the top of the surface, along the whole time axis.
+
 <h4>A: Channel moving</h4>
 
 When the mouse is over the center line of a channel:

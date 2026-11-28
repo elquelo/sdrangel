@@ -1716,6 +1716,44 @@ void GLSpectrumView::paintGL()
             spectrogramGridMatrix,
             m_3DSpectrogramTexturePos - m_3DSpectrogramLag,
             m_invertedWaterfall);
+
+        // paint channels: passband on the floor and center line on the floor and at the top of the surface
+        for (int i = 0; i < m_channelMarkerStates.size(); ++i)
+        {
+            ChannelMarkerState* dv = m_channelMarkerStates[i];
+
+            if (dv->m_channelMarker->getVisible()
+                && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
+                && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex)
+                && (dv->m_3DXHigh >= 0.0f) && (dv->m_3DXLow <= 1.0f))
+            {
+                const GLfloat xl = std::max(dv->m_3DXLow, 0.0f);
+                const GLfloat xr = std::min(dv->m_3DXHigh, 1.0f);
+                const GLfloat xc = dv->m_3DXCenter;
+
+                GLfloat passband[] {
+                    xl, 0, 0,
+                    xr, 0, 0,
+                    xr, 1, 0,
+                    xl, 1, 0
+                };
+                QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
+                m_glShaderSimple.drawSurface(spectrogramGridMatrix, color, passband, 4, 3);
+
+                if ((xc >= 0.0f) && (xc <= 1.0f))
+                {
+                    GLfloat centerLines[] {
+                        xc, 0, 0,
+                        xc, 1, 0,
+                        xc, 0, 1,
+                        xc, 1, 1
+                    };
+                    QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
+                    m_glShaderSimple.drawSegments(spectrogramGridMatrix, colorLine, centerLines, 4, 3);
+                }
+            }
+        }
+
         glFunctions->glViewport(0, 0, width()*devicePixelRatio, height()*devicePixelRatio);
     }
     else if (m_displayWaterfall)
@@ -1759,33 +1797,30 @@ void GLSpectrumView::paintGL()
         }
 
         // paint channels
-        if (m_mouseInside)
+        for (int i = 0; i < m_channelMarkerStates.size(); ++i)
         {
-            for (int i = 0; i < m_channelMarkerStates.size(); ++i)
+            ChannelMarkerState* dv = m_channelMarkerStates[i];
+
+            if (dv->m_channelMarker->getVisible()
+                && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
+                && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex))
             {
-                ChannelMarkerState* dv = m_channelMarkerStates[i];
-
-                if (dv->m_channelMarker->getVisible()
-                    && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
-                    && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex))
                 {
-                    {
-                        GLfloat q3[] {
-                            0, 0,
-                            1, 0,
-                            1, 1,
-                            0, 1,
-                            0.5, 0,
-                            0.5, 1,
-                        };
+                    GLfloat q3[] {
+                        0, 0,
+                        1, 0,
+                        1, 1,
+                        0, 1,
+                        0.5, 0,
+                        0.5, 1,
+                    };
 
-                        QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
-                        m_glShaderSimple.drawSurface(dv->m_glMatrixWaterfall, color, q3, 4);
+                    QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
+                    m_glShaderSimple.drawSurface(dv->m_glMatrixWaterfall, color, q3, 4);
 
-                        QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
-                        m_glShaderSimple.drawSegments(dv->m_glMatrixDsbWaterfall, colorLine, &q3[8], 2);
+                    QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
+                    m_glShaderSimple.drawSegments(dv->m_glMatrixDsbWaterfall, colorLine, &q3[8], 2);
 
-                    }
                 }
             }
         }
@@ -1852,39 +1887,36 @@ void GLSpectrumView::paintGL()
 
 
         // paint channels
-        if (m_mouseInside)
+        // Effective BW overlays
+        for (int i = 0; i < m_channelMarkerStates.size(); ++i)
         {
-            // Effective BW overlays
-            for (int i = 0; i < m_channelMarkerStates.size(); ++i)
+            ChannelMarkerState* dv = m_channelMarkerStates[i];
+
+            if (dv->m_channelMarker->getVisible()
+                && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
+                && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex))
             {
-                ChannelMarkerState* dv = m_channelMarkerStates[i];
-
-                if (dv->m_channelMarker->getVisible()
-                    && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
-                    && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex))
                 {
-                    {
-                        GLfloat q3[] {
-                            0, 0,
-                            1, 0,
-                            1, 1,
-                            0, 1,
-                            0.5, 0,
-                            0.5, 1
-                        };
+                    GLfloat q3[] {
+                        0, 0,
+                        1, 0,
+                        1, 1,
+                        0, 1,
+                        0.5, 0,
+                        0.5, 1
+                    };
 
-                        QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
-                        m_glShaderSimple.drawSurface(dv->m_glMatrixHistogram, color, q3, 4);
+                    QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.3f);
+                    m_glShaderSimple.drawSurface(dv->m_glMatrixHistogram, color, q3, 4);
 
-                        QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
+                    QVector4D colorLine(0.8f, 0.8f, 0.6f, 1.0f);
 
-                        if (dv->m_channelMarker->getSidebands() != ChannelMarker::dsb) {
-                            q3[6] = 0.5;
-                        }
-
-                        m_glShaderSimple.drawSegments(dv->m_glMatrixDsbHistogram, colorLine, &q3[8], 2);
-                        m_glShaderSimple.drawSegments(dv->m_glMatrixFreqScale, colorLine, q3, 2);
+                    if (dv->m_channelMarker->getSidebands() != ChannelMarker::dsb) {
+                        q3[6] = 0.5;
                     }
+
+                    m_glShaderSimple.drawSegments(dv->m_glMatrixDsbHistogram, colorLine, &q3[8], 2);
+                    m_glShaderSimple.drawSegments(dv->m_glMatrixFreqScale, colorLine, q3, 2);
                 }
             }
         }
@@ -3986,6 +4018,12 @@ void GLSpectrumView::applyChanges()
             2.0f * ((pw-nw) / (float) frequencySpan),
             -2.0f
         );
+
+        // extent of the channel on the 3D spectrogram frequency axis (0 to 1 across the displayed span)
+        const float plotWidth = (float) std::max(1, width() - m_leftMargin - m_rightMargin);
+        dv->m_3DXLow = m_frequencyScale.getPosFromValue(xc + nw) / plotWidth;
+        dv->m_3DXHigh = m_frequencyScale.getPosFromValue(xc + pw) / plotWidth;
+        dv->m_3DXCenter = m_frequencyScale.getPosFromValue(xc) / plotWidth;
 
         dv->m_glMatrixWaterfall = glMatrix;
         dv->m_glMatrixWaterfall.translate(
