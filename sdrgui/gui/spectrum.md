@@ -68,9 +68,9 @@ When activated in the spectrum measurements dialog (B.6.5) the measured values a
 
 ![Spectrum Mousewheel](../../doc/img/MainWindow_spectrum_mousewheel.png)
 
-<h4>Channel overlays</h4>
+<h4>Channel marks</h4>
 
-The center line of each channel is always drawn in the color of the channel in the waterfall and in the 3D spectrogram (in the 3D spectrogram it is drawn on the floor and at the top of the surface, along the whole time axis). The colored band of the channel bandwidth is drawn in the spectrum, the waterfall and the 3D spectrogram (on the floor of the surface) only while the view has the keyboard focus, so that the spectrum can be seen without the bands by clicking elsewhere. In the 3D spectrogram the band is a translucent box (floor, top and sides) along the whole time axis. A colored mark per channel is also shown on the frequency scale in the 3D spectrogram and, when the spectrum is above the waterfall, under the waterfall.
+The colored mark of each channel on the frequency scale is repeated under the waterfall when the spectrum is above the waterfall.
 
 <h4>A: Channel moving</h4>
 

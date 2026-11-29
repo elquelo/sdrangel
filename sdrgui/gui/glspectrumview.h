@@ -320,9 +320,6 @@ private:
         QMatrix4x4 m_glMatrixHistogram;
         QMatrix4x4 m_glMatrixDsbHistogram;
         QRectF m_rect;
-        float m_3DXLow{0.0f};    //!< Lower edge of the channel on the 3D spectrogram frequency axis (0 to 1 over the displayed span)
-        float m_3DXHigh{0.0f};   //!< Upper edge of the channel on the 3D spectrogram frequency axis
-        float m_3DXCenter{0.0f}; //!< Channel center on the 3D spectrogram frequency axis
 
         ChannelMarkerState(ChannelMarker* channelMarker) :
             m_channelMarker(channelMarker)
@@ -627,8 +624,6 @@ private:
 
     void enterEvent(EnterEventType* event);
     void leaveEvent(QEvent* event);
-    void focusInEvent(QFocusEvent* event);
-    void focusOutEvent(QFocusEvent* event);
 
     static QString displayFull(int64_t value);
     static QString displayScaled(int64_t value, char type, int precision, bool showMult);
