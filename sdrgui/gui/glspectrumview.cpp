@@ -123,12 +123,6 @@ GLSpectrumView::GLSpectrumView(QWidget* parent) :
     m_3DSpectrogramTextureHeight(-1),
     m_3DSpectrogramTexturePos(0),
     m_3DSpectrogramDepth(SpectrumSettings::m_3DSpectrogramDefaultDepth),
-    m_3DSpectrogramSmooth(true),
-    m_3DSpectrogramLag(1.0f),
-    m_3DSpectrogramRowPeriodMs(100.0),
-    m_3DSpectrogramGlideLastMs(0.0),
-    m_3DSpectrogramGlideLastRowsMs(0.0),
-    m_3DSpectrogramRefilled(true),
     m_display3DSpectrogram(false),
     m_rotate3DSpectrogram(false),
     m_pan3DSpectrogram(false),
@@ -454,7 +448,6 @@ void GLSpectrumView::setDisplay3DSpectrogram(bool display)
 {
     m_mutex.lock();
     m_display3DSpectrogram = display;
-    m_3DSpectrogramRefilled = true; // Timing of the new rows is not known after the display was off
     m_changesPending = true;
     stopDrag();
     m_mutex.unlock();
@@ -483,19 +476,6 @@ void GLSpectrumView::set3DSpectrogramDepth(int depth)
         m_3DSpectrogramDepth = depth;
         m_changesPending = true;
         m_redrawAll = true;
-    }
-    update();
-}
-
-void GLSpectrumView::set3DSpectrogramSmooth(bool smooth)
-{
-    QMutexLocker mutexLocker(&m_mutex);
-
-    if (smooth != m_3DSpectrogramSmooth)
-    {
-        m_3DSpectrogramSmooth = smooth;
-        m_3DSpectrogramLag = 1.0f;
-        m_3DSpectrogramRefilled = true; // Timing of the new rows is not known after the glide was off
     }
     update();
 }
@@ -1105,7 +1085,6 @@ void GLSpectrumView::redrawWaterfallAnd3DSpectrogram()
 
             m_3DSpectrogramBufferPos = 0;
             m_3DSpectrogramTexturePos = 0;
-            m_3DSpectrogramRefilled = true;
 
             for (int i = 0; i < m_3DSpectrogramBuffer->height(); i++)
             {
@@ -1396,49 +1375,6 @@ void GLSpectrumView::update3DSpectrogram(const Real *spectrum, int fftSize, int 
     }
 }
 
-// Make the 3D spectrogram scroll continuously rather than by a whole row each time a new spectrum arrives.
-// The displayed front edge trails the newest row by m_3DSpectrogramLag rows (kept between 0 and 2)
-// and advances with time at the rate at which rows arrive. The texture filter then interpolates the
-// heights between the two rows around the front edge. A new row adds one row of lag.
-// A gentle correction brings the lag back to about one row, so that it does not drift
-// to a point where the surface has to stop (no newer row available) or to jump forward.
-// newRows is the number of rows that were added since the last call.
-void GLSpectrumView::update3DSpectrogramGlide(int newRows)
-{
-    if (!m_3DSpectrogramGlideTimer.isValid())
-    {
-        m_3DSpectrogramGlideTimer.start();
-        m_3DSpectrogramGlideLastMs = 0.0;
-        m_3DSpectrogramGlideLastRowsMs = 0.0;
-        m_3DSpectrogramLag = 1.0f;
-        return;
-    }
-
-    const double nowMs = m_3DSpectrogramGlideTimer.nsecsElapsed() / 1e6;
-    const double elapsedMs = nowMs - m_3DSpectrogramGlideLastMs;
-    m_3DSpectrogramGlideLastMs = nowMs;
-
-    if (m_3DSpectrogramRefilled)
-    {
-        // All rows were rewritten from the history: no information on timing
-        m_3DSpectrogramRefilled = false;
-        m_3DSpectrogramGlideLastRowsMs = nowMs;
-        m_3DSpectrogramLag = 1.0f;
-        return;
-    }
-
-    if (newRows > 0)
-    {
-        const double periodMs = (nowMs - m_3DSpectrogramGlideLastRowsMs) / newRows;
-        m_3DSpectrogramGlideLastRowsMs = nowMs;
-        m_3DSpectrogramRowPeriodMs = 0.9 * m_3DSpectrogramRowPeriodMs + 0.1 * std::max(1.0, std::min(periodMs, 5000.0));
-    }
-
-    const float speed = 1.0f + 0.25f * (m_3DSpectrogramLag - 1.0f);
-    m_3DSpectrogramLag += newRows - (float) (elapsedMs / m_3DSpectrogramRowPeriodMs) * speed;
-    m_3DSpectrogramLag = std::max(0.0f, std::min(m_3DSpectrogramLag, 2.0f));
-}
-
 void GLSpectrumView::updateHistogram(const Real *spectrum, int fftMin, int nbBins)
 {
     quint8* b = m_histogram;
@@ -1682,8 +1618,6 @@ void GLSpectrumView::paintGL()
     {
         m_glShaderSpectrogram.applyTransform(spectrogramGridMatrix);
         // paint 3D spectrogram
-        const int newRows = m_3DSpectrogramBufferPos;
-
         if (m_3DSpectrogramTexturePos + m_3DSpectrogramBufferPos < m_3DSpectrogramTextureHeight)
         {
             m_glShaderSpectrogram.subTexture(0, m_3DSpectrogramTexturePos, m_nbBins + 1, m_3DSpectrogramBufferPos,  m_3DSpectrogramBuffer->scanLine(0));
@@ -1700,12 +1634,6 @@ void GLSpectrumView::paintGL()
 
         m_3DSpectrogramBufferPos = 0;
 
-        if (m_3DSpectrogramSmooth) {
-            update3DSpectrogramGlide(newRows);
-        } else {
-            m_3DSpectrogramLag = 1.0f; // The front edge is the newest row: the surface moves by whole rows
-        }
-
         // Temporarily reduce viewport to waterfall area so anything outside is clipped
         if (window()->windowHandle()) {
             devicePixelRatio = window()->windowHandle()->devicePixelRatio();
@@ -1714,7 +1642,7 @@ void GLSpectrumView::paintGL()
         m_glShaderSpectrogram.drawSurface(
             m_3DSpectrogramStyle,
             spectrogramGridMatrix,
-            m_3DSpectrogramTexturePos - m_3DSpectrogramLag,
+            m_3DSpectrogramTexturePos,
             m_invertedWaterfall);
         glFunctions->glViewport(0, 0, width()*devicePixelRatio, height()*devicePixelRatio);
     }
@@ -4279,7 +4207,7 @@ void GLSpectrumView::applyChanges()
     }
 
     bool windowSizeChanged = m_waterfallTextureHeight != m_waterfallHeight;
-    const int spectrogram3DHeight = m_3DSpectrogramDepth + GLShaderSpectrogram::TimeMarginRows;
+    const int spectrogram3DHeight = m_3DSpectrogramDepth;
     bool depthChanged = m_3DSpectrogramTextureHeight != spectrogram3DHeight;
 
     if (waterfallFFTSizeChanged || windowSizeChanged || depthChanged)
@@ -4314,7 +4242,6 @@ void GLSpectrumView::applyChanges()
         m_waterfallTexturePos = 0;
         m_3DSpectrogramTextureHeight = spectrogram3DHeight;
         m_3DSpectrogramTexturePos = 0;
-        m_3DSpectrogramRefilled = true;
     }
 
     bool histogramFFTSizeChanged = true;
@@ -5710,10 +5637,6 @@ void GLSpectrumView::tick()
     {
         m_displayChanged = false;
         update();
-    }
-    else if (m_display3DSpectrogram && m_3DSpectrogramSmooth)
-    {
-        update(); // The 3D spectrogram scrolls continuously between new spectra
     }
 }
 

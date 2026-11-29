@@ -37,7 +37,6 @@
 #include <QOpenGLDebugLogger>
 #include <QScrollBar>
 #include <QDateTime>
-#include <QElapsedTimer>
 #include "gui/qtcompatibility.h"
 #include "gui/scaleengine.h"
 #include "gui/glshadersimple.h"
@@ -224,7 +223,6 @@ public:
     void setDisplay3DSpectrogram(bool display);
     void set3DSpectrogramStyle(SpectrumSettings::SpectrogramStyle style);
     void set3DSpectrogramDepth(int depth);
-    void set3DSpectrogramSmooth(bool smooth);
     void set3DSpectrogramView(const SpectrumSettings::Spectrogram3DView& view);
     void setSpectrumColor(QRgb color);
     void setColorMapName(const QString &colorMapName);
@@ -432,14 +430,7 @@ private:
     int m_3DSpectrogramTextureHeight;
     int m_3DSpectrogramTexturePos;
     int m_3DSpectrogramDepth;           //!< Number of spectra (rows in time) displayed in the 3D spectrogram
-    bool m_3DSpectrogramSmooth;         //!< Scroll the 3D spectrogram continuously between new spectra
     SpectrumSettings::Spectrogram3DView m_3DSpectrogramView; //!< Last camera and light reported to the GUI
-    float m_3DSpectrogramLag;           //!< Rows by which the displayed front edge trails the newest row (0 to 2), makes the surface glide
-    double m_3DSpectrogramRowPeriodMs;  //!< Smoothed time between two new rows
-    double m_3DSpectrogramGlideLastMs;  //!< Time of the last glide update
-    double m_3DSpectrogramGlideLastRowsMs; //!< Time of the last glide update that had new rows
-    bool m_3DSpectrogramRefilled;       //!< History was redrawn: timing information is not valid for the next glide update
-    QElapsedTimer m_3DSpectrogramGlideTimer;
     bool m_display3DSpectrogram;
     bool m_rotate3DSpectrogram;     //!< Set when mouse is pressed in 3D spectrogram area for rotation when mouse is moved
     bool m_pan3DSpectrogram;
@@ -570,7 +561,6 @@ private:
     void updateWaterfall(const Real *spectrum, int fftSize, int fftMin, int nbBins);
     void clear3DSpectrogramRow(int nbBins);
     void update3DSpectrogram(const Real *spectrum, int fftSize, int fftMin, int nbBins);
-    void update3DSpectrogramGlide(int newRows);
     int getDisplayedTimeRows() const;
     void report3DSpectrogramView();
     void updateHistogram(const Real *spectrum, int fftMin, int nbBins);
