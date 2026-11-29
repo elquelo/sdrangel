@@ -70,7 +70,7 @@ When activated in the spectrum measurements dialog (B.6.5) the measured values a
 
 <h4>Channel marks</h4>
 
-The colored mark of each channel on the frequency scale is repeated under the waterfall when the spectrum is above the waterfall.
+The colored mark of each channel on the frequency scale is repeated under the waterfall when the spectrum is above the waterfall, and along the frequency scale of the 3D spectrogram. The marks follow the displayed frequency span.
 
 <h4>A: Channel moving</h4>
 

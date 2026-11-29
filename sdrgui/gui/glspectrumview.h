@@ -317,6 +317,8 @@ private:
         QMatrix4x4 m_glMatrixFreqScale;
         QMatrix4x4 m_glMatrixDsbFreqScale;
         QMatrix4x4 m_glMatrixBelowWaterfall; //!< Channel mark under the waterfall (spectrum above the waterfall)
+        float m_3DXLow{0.0f};  //!< Lower edge of the channel on the 3D spectrogram frequency axis (0 to 1 over the displayed span)
+        float m_3DXHigh{0.0f}; //!< Upper edge of the channel on the 3D spectrogram frequency axis
         QMatrix4x4 m_glMatrixHistogram;
         QMatrix4x4 m_glMatrixDsbHistogram;
         QRectF m_rect;

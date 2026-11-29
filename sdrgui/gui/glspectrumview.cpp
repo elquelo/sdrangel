@@ -1956,7 +1956,7 @@ void GLSpectrumView::paintGL()
                     QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.5f);
                     m_glShaderSimple.drawSurface(dv->m_glMatrixFreqScale, color, q3, 4);
 
-                    if (m_displayWaterfall && m_invertedWaterfall && (m_bottomMargin > 1)
+                    if (m_displayWaterfall && !m_display3DSpectrogram && m_invertedWaterfall && (m_bottomMargin > 1)
                         && (m_displayHistogram || m_displayMaxHold || m_displayCurrent))
                     {
                         // same mark as on the frequency scale, under the waterfall
@@ -2003,6 +2003,33 @@ void GLSpectrumView::paintGL()
             };
 
             m_glShaderFrequencyScale.drawSurface(spectrogramGridMatrix, tex1, vtx1, 4);
+        }
+
+        // channel marks along the frequency scale, as in the 2D views (they follow the displayed frequency span)
+        {
+            const GLfloat markHeight = 0.2f * (getLogicalSize(m_frequencyPixmap).height() / (GLfloat) m_waterfallHeight);
+
+            for (int i = 0; i < m_channelMarkerStates.size(); ++i)
+            {
+                ChannelMarkerState* dv = m_channelMarkerStates[i];
+
+                if (dv->m_channelMarker->getVisible()
+                    && (dv->m_channelMarker->getSourceOrSinkStream() == m_displaySourceOrSink)
+                    && dv->m_channelMarker->streamIndexApplies(m_displayStreamIndex)
+                    && (dv->m_3DXHigh >= 0.0f) && (dv->m_3DXLow <= 1.0f))
+                {
+                    const GLfloat xl = std::max(dv->m_3DXLow, 0.0f);
+                    const GLfloat xr = std::min(dv->m_3DXHigh, 1.0f);
+                    GLfloat mark[] {
+                        xl, -markHeight, 0,
+                        xr, -markHeight, 0,
+                        xr, 0, 0,
+                        xl, 0, 0
+                    };
+                    QVector4D color(dv->m_channelMarker->getColor().redF(), dv->m_channelMarker->getColor().greenF(), dv->m_channelMarker->getColor().blueF(), 0.5f);
+                    m_glShaderSimple.drawSurface(spectrogramGridMatrix, color, mark, 4, 3);
+                }
+            }
         }
 
         {
@@ -4029,6 +4056,11 @@ void GLSpectrumView::applyChanges()
             (float) (width() - m_leftMargin - m_rightMargin) / (float) width(),
             (float) m_frequencyScaleHeight / (float) height()
         );
+
+        // extent of the channel on the 3D spectrogram frequency axis (0 to 1 across the displayed span)
+        const float plotWidth = (float) std::max(1, width() - m_leftMargin - m_rightMargin);
+        dv->m_3DXLow = m_frequencyScale.getPosFromValue(xc + nw) / plotWidth;
+        dv->m_3DXHigh = m_frequencyScale.getPosFromValue(xc + pw) / plotWidth;
 
         // channel mark in the bottom margin, under the waterfall
         dv->m_glMatrixBelowWaterfall = glMatrix;
